@@ -41,6 +41,10 @@ end
 local function RegisterNotificationKeys(notificationId, keyActions, placement)
     if not keyActions then return end
 
+    if activeNotifications[notificationId] then
+        return
+    end
+
     local validKeyActions = {}
     for keyName, action in pairs(keyActions) do
         local keyHash = Keys[string.upper(keyName)]
@@ -61,6 +65,8 @@ local function RegisterNotificationKeys(notificationId, keyActions, placement)
     }
 
     StartKeyLoop()
+
+    return true
 end
 
 local function RemoveNotificationKeys(notificationId)
@@ -91,12 +97,13 @@ local function SendNotification(options, template)
         finalOptions[k] = v
     end
 
-    local notificationId = GetGameTimer() .. math.random(1000000) .. GetPlayerServerId(PlayerId())
+    local notificationId = finalOptions.uniqueId or (GetGameTimer() .. math.random(1000000) .. GetPlayerServerId(PlayerId()))
 
-    finalOptions.id = notificationId
+    finalOptions.uniqueId = notificationId
 
+    local isNewKeyRegistration
     if finalOptions.keyActions then
-        RegisterNotificationKeys(notificationId, finalOptions.keyActions, finalOptions.placement)
+        isNewKeyRegistration = RegisterNotificationKeys(notificationId, finalOptions.keyActions, finalOptions.placement)
     end
 
     SendNUIMessage({
@@ -104,8 +111,8 @@ local function SendNotification(options, template)
         options = finalOptions
     })
 
-    if options.duration then
-        SetTimeout(options.duration, function()
+    if finalOptions.duration and isNewKeyRegistration then
+        SetTimeout(finalOptions.duration, function()
             RemoveNotificationKeys(notificationId)
         end)
     end

@@ -20,6 +20,7 @@ new Vue({
       contentAlignment: "start",
       isRTL: false,
       notificationTimers: {},
+      activeNotifications: {},
     };
   },
   created: function () {
@@ -42,14 +43,20 @@ new Vue({
   },
   methods: {
     notify: function (options) {
-      var id =
-        options.id !== undefined
-          ? parseInt(options.id)
-          : this.notificationCount++;
+      var uniqueId = options.uniqueId !== undefined ? options.uniqueId : this.notificationCount++;
+
+      if (this.activeNotifications[uniqueId]) {
+        let existingNotification = this.activeNotifications[uniqueId];
+        existingNotification.title = options.title || existingNotification.title;
+        existingNotification.description = options.description || existingNotification.description;
+        existingNotification.icon = options.icon || existingNotification.icon;
+        return;
+      }
+
       var duration = options.duration || 5000;
 
       const notification = {
-        id: id,
+        id: uniqueId,
         title: options.title || null,
         description: options.description || null,
         icon: options.icon || null,
@@ -77,6 +84,8 @@ new Vue({
         ...this.notificationContainers[placement],
       ]);
 
+      this.activeNotifications[uniqueId] = notification;
+
       if (notification.progress.enabled) {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -100,10 +109,10 @@ new Vue({
         }
       }
       const timerId = setTimeout(() => {
-        this.removeNotification(placement, id);
+        this.removeNotification(placement, uniqueId);
       }, duration);
-      
-      this.notificationTimers[id] = timerId;
+
+      this.notificationTimers[uniqueId] = timerId;
     },
     removeNotification: function (position, id) {
       if (this.notificationTimers[id]) {
@@ -117,6 +126,9 @@ new Vue({
       if (index !== -1) {
         this.notificationContainers[position].splice(index, 1);
       }
+
+      delete this.activeNotifications[id];
+
       this.PlaySound();
     },
     getIconUrl: function (icon) {
@@ -135,15 +147,14 @@ new Vue({
       });
     },
     handleKeyPress: function (notificationId, key, placement) {
-      const searchId = parseInt(notificationId);
-
+      // no parseInt: notificationId can be a non-numeric custom uniqueId
       const notification = this.notificationContainers[placement]?.find(
-        (n) => n.id === searchId
+        (n) => n.id === notificationId
       );
-      
+
       if (notification) {
         this.$emit("notification-key-pressed", { notificationId, key });
-        this.removeNotification(placement, searchId);
+        this.removeNotification(placement, notificationId);
       }
     },
   },
