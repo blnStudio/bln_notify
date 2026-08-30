@@ -296,6 +296,23 @@ TriggerEvent("chat:addSuggestion", "/bln_notify_key", "Run notification with key
     { name = "key", help = "key" },
 })
 
+-- --------------------------------
+-- uniqueId notify example (anti-flood)
+-- --------------------------------
+RegisterCommand("bln_notify_flood", function(source, args, rawCommand)
+    local options = {
+        uniqueId = "bln_notify_flood_demo", -- fixed: every following call reuses this same toast
+        title = "Flood Test ~#ffcd02~title~e~",
+        description = "Run this command a few times in a row: it stays a single toast (" .. GetGameTimer() .. ").",
+        icon = "warning",
+        duration = 5000,
+        placement = 'middle-left',
+    }
+    TriggerEvent("bln_notify:send", options)
+end, false)
+
+TriggerEvent("chat:addSuggestion", "/bln_notify_flood", "Run notification with a fixed uniqueId (anti-flood demo)")
+
 -- Listen event for key press of our notification
 RegisterNetEvent("bln_notify:keyPressed")
 AddEventHandler("bln_notify:keyPressed", function(action)
